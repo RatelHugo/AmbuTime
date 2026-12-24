@@ -1,0 +1,174 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AmbuTime">
+<meta name="theme-color" content="#0b2457">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<title>AmbuTime</title>
+<style>
+:root{color-scheme:dark;--bg:#050d22;--card:#0d1c42;--alt:#112350;--ink:#f1f5ff;--mute:#8fa3cf;--line:#29427c;--blue:#2f7bff;--sky:#7cc4ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(120% 50% at 50% 0,#14357d,var(--bg) 70%) fixed var(--bg);color:var(--ink);font:15px ui-rounded,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+header{padding:calc(16px + env(safe-area-inset-top)) 16px 0}h1{font-size:26px;margin:0 0 12px;letter-spacing:-.5px}
+header div{height:7px;border-radius:9px;background:repeating-linear-gradient(120deg,var(--blue) 0 14px,#fff 14px 20px,var(--blue) 20px 34px,#0b2457 34px 48px)}
+main{max-width:560px;margin:auto;padding:14px 10px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:#081534;border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+button{cursor:pointer}button:disabled{opacity:.35}:focus-visible{outline:2px solid var(--sky)}
+.nav{display:flex;align-items:center;gap:8px;padding:10px;border-radius:18px;background:linear-gradient(135deg,#2563eb,#123a9c);margin-bottom:12px;box-shadow:0 10px 30px #2f7bff55}
+.nav button{background:#fff2;border:0;font-weight:700;padding:10px}
+.wk{flex:1;text-align:center;position:relative}.wk b{display:block;font-size:19px}.wk small{opacity:.85}.wk select{position:absolute;inset:0;width:100%;opacity:0}
+.table{background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.row{display:grid;grid-template-columns:44px 1fr 1fr 50px 40px 44px;gap:5px;align-items:center;padding:8px}
+.head{font-size:12px;color:var(--mute);text-align:center}
+.day:nth-child(even){background:var(--alt)}.day.today{box-shadow:inset 4px 0 var(--sky)}.today .d{color:var(--sky)}
+.d{font-weight:700;line-height:1.15}.d small{display:block;font-size:11px;color:#ffc75a}
+.row input,.meal{width:100%;height:44px;text-align:center;padding:0;font-weight:600}
+.meal{font-size:12px;line-height:1.1}.meal.int{background:var(--blue);border-color:var(--blue)}.meal.ext{background:#fff;color:#0b2457;border-color:#fff}
+.t{text-align:right;font-weight:700}
+.total{display:flex;justify-content:space-between;align-items:center;padding:16px;background:linear-gradient(90deg,#1d4ed8,#2f7bff);font-size:17px}.total b{font-size:28px}
+.box,.hero{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 16px 16px;margin-bottom:12px}
+.hero{padding:20px;background:linear-gradient(145deg,#1e55d6,#0b1f57 75%);box-shadow:0 14px 36px #2f7bff40}
+.hero b{display:block;font-size:44px;letter-spacing:-1.5px;margin:4px 0}
+.bar{height:10px;border-radius:9px;background:#fff2;overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;background:var(--sky)}
+.box label{display:block;margin-top:12px;color:var(--mute)}.box input,.box button{display:block;width:100%;margin-top:4px}
+.line{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}
+#month{width:100%;margin-bottom:12px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:540px;margin:auto;display:flex;gap:4px;padding:6px;border-radius:30px;background:#10245aee;border:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;border-radius:24px;color:var(--mute);padding:13px 4px;font-size:14px}nav button.sel{background:var(--blue);color:#fff;font-weight:700}
+[hidden]{display:none!important}p{color:var(--mute);font-size:13px}
+</style></head><body>
+<header><h1>AmbuTime</h1><div></div></header>
+<main>
+<section id="semaine">
+<div class="nav"><button id="prev"></button><div class="wk"><b id="wn"></b><small id="wd"></small><select id="weeks" aria-label="Choisir la semaine"></select></div><button id="next"></button></div>
+<div class="table"><div class="row head"><span>Jour</span><span>Début</span><span>Fin</span><span>Pause</span><span>Repas</span><span>Durée</span></div><div id="days"></div>
+<div class="total"><span>Total semaine</span><b id="wtot"></b></div></div>
+<p>Tape juste les chiffres : 0700 devient 07:00. Pause en minutes. Touche la case repas pour passer d’entreprise (int.) à extérieur (ext.), puis à aucun.</p>
+</section>
+<section id="mois" hidden>
+<input type="month" id="month" aria-label="Mois">
+<div id="sum"></div>
+<div class="box"><button id="xls">Envoyer l’Excel du mois par e-mail</button></div>
+</section>
+<section id="reglages" hidden><div class="box">
+<label>Taux horaire à 100 % (€)<input data-s="taux" type="number" step="0.01" inputmode="decimal"></label>
+<label>Taux horaire des heures supp (€)<input data-s="sup" type="number" step="0.01" inputmode="decimal"></label>
+<label>Prime repas entreprise / intérieur (€)<input data-s="int" type="number" step="0.01" inputmode="decimal"></label>
+<label>Prime repas extérieur (€)<input data-s="ext" type="number" step="0.01" inputmode="decimal"></label>
+<p>Sauvegarde : exporte tes données de temps en temps.</p>
+<button id="exp">Exporter mes données</button>
+<label>Restaurer une sauvegarde<input type="file" id="imp" accept=".json,application/json"></label>
+</div></section>
+</main>
+<nav><button data-t="semaine" class="sel">Semaine</button><button data-t="mois">Résumé du mois</button><button data-t="reglages">Réglages</button></nav>
+<script>
+const $=s=>document.querySelector(s),KEY='heuresAmbu';
+let data={days:{},s:{}};
+try{data=JSON.parse(localStorage.getItem(KEY))||data}catch(e){}
+// Valeurs par défaut (modifiables dans Réglages). Repas : avenant n° 82, au 1er mars 2026
+const DEF={taux:'12.51',sup:'15.64',int:'9.69',ext:'15.70'};
+for(const c in DEF)if(!data.s[c])data.s[c]=DEF[c];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Impossible d’enregistrer sur ce téléphone.')}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
+const monday=d=>add(d,-((d.getDay()+6)%7));
+const weekNo=d=>{const t=add(d,3),a=new Date(t.getFullYear(),0,1,12);return 1+Math.floor(Math.round((t-a)/864e5)/7)};
+const min=t=>{const[h,m]=t.split(':');return h*60+ +m};
+// Fin avant le début = service de nuit qui passe minuit
+const worked=e=>e&&e.a&&e.b?Math.max(0,(min(e.b)-min(e.a)+1440)%1440-(+e.p||0)):0;
+const hm=m=>{m=Math.round(m);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const eur=v=>v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+// Semaine 52 de 2026 à semaine 52 de 2027
+const FIRST=new Date(2026,11,21,12),LAST=new Date(2027,11,27,12);
+const clamp=d=>d<FIRST?FIRST:d>LAST?LAST:d;
+let cur=clamp(add(monday(new Date()),0));
+const short=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+// Jours fériés français (Pâques : algorithme de Meeus)
+function holiday(d){const y=d.getFullYear(),a=y%19,b=Math.floor(y/100),c=y%100,x=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*Math.floor(c/4)-x-c%4)%7,n=x+l-7*Math.floor((a+11*x+22*l)/451)+114,p=new Date(y,Math.floor(n/31)-1,n%31+1,12);
+return ['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'].includes(iso(d).slice(5))||[1,39,50].some(i=>iso(add(p,i))==iso(d))}
+const LABEL={int:'✓<br>int.',ext:'✓<br>ext.'};
+const meal=(el,r)=>{el.className='meal '+(r||'');el.innerHTML=LABEL[r]||'';el.setAttribute('aria-label','Panier repas : '+({int:'entreprise',ext:'extérieur'}[r]||'aucun'))};
+function week(){
+ let o='';for(let m=FIRST;m<=LAST;m=add(m,7))o+=`<option value="${iso(m)}" ${iso(m)==iso(cur)?'selected':''}>S${weekNo(m)} : du ${short(m)} au ${short(add(m,6))} ${add(m,6).getFullYear()}</option>`;
+ $('#weeks').innerHTML=o;$('#wn').textContent='Semaine '+weekNo(cur);$('#wd').textContent=`du ${short(cur)} au ${short(add(cur,6))} ${add(cur,6).getFullYear()}`;
+ $('#prev').disabled=iso(cur)==iso(FIRST);$('#next').disabled=iso(cur)==iso(LAST);$('#prev').textContent='‹ S'+weekNo(add(cur,-7));$('#next').textContent='S'+weekNo(add(cur,7))+' ›';
+ const inp=(f,v,ph,l)=>`<input inputmode="numeric" data-f="${f}" value="${v||''}" placeholder="${ph}" maxlength="${f=='p'?3:5}" aria-label="${l}">`;
+ $('#days').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=add(cur,i),k=iso(d),e=data.days[k]||{};
+ return `<div class="row day ${k==iso(new Date())?'today':''}" data-k="${k}"><span class="d">${d.toLocaleDateString('fr-FR',{weekday:'short'})}<br>${d.getDate()}${holiday(d)?'<small>Férié</small>':''}</span>${inp('a',e.a,'--:--','Heure de début')}${inp('b',e.b,'--:--','Heure de fin')}${inp('p',e.p,'0','Pause en minutes')}<button data-f="r"></button><span class="t"></span></div>`}).join('');
+ document.querySelectorAll('.day').forEach(el=>meal(el.querySelector('button'),(data.days[el.dataset.k]||{}).r));
+ totals();
+}
+function totals(){let s=0;document.querySelectorAll('.day').forEach(el=>{const m=worked(data.days[el.dataset.k]);s+=m;el.querySelector('.t').textContent=m?hm(m):''});$('#wtot').textContent=hm(s)}
+const clock=v=>{let n=v.replace(/\D/g,'');if(!n)return'';if(n.length<3)n+='00';n=n.padStart(4,'0');const x=n.slice(0,2),y=n.slice(2,4);return x<24&&y<60?x+':'+y:''};
+function month(){
+ const p=$('#month').value;let tot=0,j=0,ni=0,ne=0;
+ for(const[k,e]of Object.entries(data.days)){const m=worked(e);if(!k.startsWith(p)||!m)continue;tot+=m;j++;if(e.r=='int')ni++;if(e.r=='ext')ne++}
+ const s=data.s,seuil=151.67*60,hs=Math.max(0,tot-seuil),base=Math.min(tot,seuil)/60*(+s.taux||0),ps=hs/60*(+s.sup||0),pr=ni*(+s.int||0)+ne*(+s.ext||0);
+ const row=(a,b)=>`<div class="line"><span>${a}</span><b>${b}</b></div>`;
+ $('#sum').innerHTML=`<div class="hero">Ta paie estimée (brut)<b>${eur(base+ps+pr)}</b><div class="bar"><i style="width:${Math.min(100,tot/seuil*100)}%"></i></div>${hm(tot)} sur 151:40 avant les heures supp</div>
+ <div class="box">${row('Jours travaillés',j)+row('Heures totales',hm(tot))+row('Heures supp',hm(hs))}</div>
+ <div class="box">${row('Salaire à 100 %',eur(base))+row('Heures supp',eur(ps))+row(`Repas (${ni} int., ${ne} ext.)`,eur(pr))}</div>${s.taux?'':'<p>Renseigne ton taux horaire dans les réglages.</p>'}`;
+}
+const entry=el=>data.days[el.closest('.day').dataset.k]??={};
+$('#days').addEventListener('input',ev=>{const i=ev.target,f=i.dataset.f;if(f!='p'){const n=i.value.replace(/\D/g,'');if(n.length==4)i.value=clock(n)}
+ entry(i)[f]=f=='p'?i.value.replace(/\D/g,''):/^\d\d:\d\d$/.test(i.value)?i.value:'';save();totals()});
+$('#days').addEventListener('change',ev=>{const i=ev.target,f=i.dataset.f;if(f=='p')return;i.value=clock(i.value);entry(i)[f]=i.value;save();totals()});
+$('#days').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const e=entry(b);e.r={int:'ext',ext:''}[e.r]??'int';meal(b,e.r);save()});
+$('#weeks').onchange=e=>{cur=new Date(e.target.value+'T12:00');week()};
+$('#prev').onclick=()=>{cur=add(cur,-7);week()};$('#next').onclick=()=>{cur=add(cur,7);week()};
+$('#month').value=iso(new Date()).slice(0,7);$('#month').onchange=month;
+document.querySelectorAll('[data-s]').forEach(i=>{i.value=data.s[i.dataset.s]||'';i.oninput=()=>{data.s[i.dataset.s]=i.value;save()}});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('sel',x==b));document.querySelectorAll('section').forEach(x=>x.hidden=x.id!=b.dataset.t);month();scrollTo(0,0)});
+$('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='heures-sauvegarde.json';a.click()};
+$('#imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.days||!d.s)throw 0;if(!confirm('Remplacer les données actuelles ?'))return;data=d;save();location.reload()}catch(x){alert('Ce fichier n’est pas une sauvegarde valide.')}};
+//XLSX-START
+// Fabrique un vrai .xlsx (archive ZIP non compressée), sans bibliothèque externe
+function zipFiles(files){
+ const enc=new TextEncoder(),parts=[],dir=[];let off=0;
+ const crc=b=>{let c=~0;for(const x of b){c^=x;for(let k=0;k<8;k++)c=(c>>>1)^(0xEDB88320&-(c&1))}return~c>>>0};
+ const head=a=>{const u=[];for(const[v,n]of a)for(let i=0;i<n;i++)u.push(v>>>(8*i)&255);return new Uint8Array(u)};
+ for(const[name,txt]of files){const n=enc.encode(name),d=enc.encode(txt),c=crc(d),common=[[20,2],[0,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+  parts.push(head([[0x04034b50,4],...common]),n,d);
+  dir.push(head([[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[off,4]]),n);off+=30+n.length+d.length}
+ const size=dir.reduce((s,p)=>s+p.length,0);
+ return[...parts,...dir,head([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[off,4],[0,2]])];
+}
+// Cellule : texte, nombre, {h: minutes} (durée) ; b = gras
+function xlsxParts(rows){
+ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ const cell=(v,c,r,b)=>{const ref=`r="${'ABCDEFG'[c]}${r}"`;
+  if(v&&v.h!=null)return`<c ${ref} s="${b?3:2}"><v>${v.h/1440}</v></c>`;
+  if(typeof v=='number')return`<c ${ref} s="${b?1:0}"><v>${v}</v></c>`;
+  return`<c ${ref} t="inlineStr" s="${b?1:0}"><is><t>${esc(v??'')}</t></is></c>`};
+ const x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',ns='http://schemas.openxmlformats.org/',main=ns+'spreadsheetml/2006/main',rel=ns+'officeDocument/2006/relationships',ct='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const sheet=rows.map((r,i)=>`<row r="${i+1}">${r.cells.map((v,c)=>cell(v,c,i+1,r.b)).join('')}</row>`).join('');
+ const xf=(n,f)=>`<xf numFmtId="${n}" fontId="${f}" fillId="0" borderId="0" applyNumberFormat="1" applyFont="1"/>`;
+ return zipFiles([
+ ['[Content_Types].xml',`${x}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/></Types>`],
+ ['_rels/.rels',`${x}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+ ['xl/workbook.xml',`${x}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Heures" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+ ['xl/_rels/workbook.xml.rels',`${x}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+ ['xl/styles.xml',`${x}<styleSheet xmlns="${main}"><numFmts count="1"><numFmt numFmtId="164" formatCode="[h]:mm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4">${xf(0,0)+xf(0,1)+xf(164,0)+xf(164,1)}</cellXfs></styleSheet>`],
+ ['xl/worksheets/sheet1.xml',`${x}<worksheet xmlns="${main}"><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="7" width="13" customWidth="1"/></cols><sheetData>${sheet}</sheetData></worksheet>`]]);
+}
+//XLSX-END
+function report(p){
+ const[y,m]=p.split('-').map(Number),title=new Date(y,m-1,1,12).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+ const rows=[{b:1,cells:['Heures de travail, '+title]},{cells:[]},{b:1,cells:['Jour','Début','Fin','Pause (min)','Durée','Panier repas']}];
+ let tot=0,j=0,ni=0,ne=0;
+ for(let d=new Date(y,m-1,1,12);d.getMonth()==m-1;d=add(d,1)){
+  const e=data.days[iso(d)]||{},w=worked(e);if(w){tot+=w;j++;if(e.r=='int')ni++;if(e.r=='ext')ne++}
+  rows.push({cells:[d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),e.a||'',e.b||'',w?+e.p||0:'',w?{h:w}:'',w?({int:'Entreprise',ext:'Extérieur'}[e.r]||''):'']})}
+ rows.push({cells:[]},{b:1,cells:['Bilan du mois']},{cells:['Jours travaillés',j]},{cells:['Heures totales',{h:tot}]},{cells:['dont heures supp',{h:Math.max(0,Math.round(tot-151.67*60))}]},{cells:['Paniers entreprise',ni]},{cells:['Paniers extérieur',ne]});
+ return{title,rows,worked:j};
+}
+async function sendExcel(){
+ const p=$('#month').value;if(!p)return;const r=report(p);
+ if(!r.worked)return alert('Aucune heure saisie pour ce mois.');
+ const file=new File(xlsxParts(r.rows),`heures-${p}.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Heures '+r.title})}catch(e){if(e.name!='AbortError')alert('Le partage a échoué.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+}
+$('#xls').onclick=sendExcel;
+week();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
