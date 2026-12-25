@@ -9,6 +9,7 @@ const q=s=>document.querySelector(s),gate=q('#gate');
 const show=id=>{gate.hidden=!id;for(const p of gate.querySelectorAll('[data-p]'))p.hidden=p.dataset.p!=id;q('#msg').textContent=''};
 const fail=e=>q('#msg').textContent=({'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Adresse e-mail invalide.','auth/missing-password':'Saisis ton mot de passe.','auth/network-request-failed':'Pas de connexion internet.','auth/popup-closed-by-user':'Connexion annulée.'})[e.code]||e.message;
 let uid,stop,last=null;
+const isGuest=()=>!!localStorage.getItem('ambuInvite');
 
 // N'envoie que les champs modifiés, pour ne pas écraser ce qui vient d'un autre appareil
 window.cloudSave=()=>{
@@ -34,7 +35,7 @@ function open(snap){
  if(!first&&snap.metadata.hasPendingWrites)return;
  let local=null;
  // Première connexion sur cet appareil : on envoie les jours absents du compte
- if(first&&!localStorage.getItem('ambuMigre')){
+ if(first&&(isGuest()||!localStorage.getItem('ambuMigre'))){
   local=structuredClone(data);
   localStorage.setItem('heuresAmbu_avant_compte',JSON.stringify(local));
  }
@@ -46,11 +47,12 @@ function open(snap){
   localStorage.setItem('ambuMigre','1');
  }
  save();show(null);
+ localStorage.removeItem('ambuInvite');q('#guestbox').hidden=true;q('#out').hidden=false;
  if(q('#days').contains(document.activeElement))waiting=true;else render();
 }
 onAuthStateChanged(auth,u=>{
  stop?.();last=null;uid=u?.uid;
- if(!u)return show('login');
+ if(!u){if(isGuest()){show(null);guestUI()}else show('login');return}
  show('wait');
  stop=onSnapshot(doc(db,'users',uid),{includeMetadataChanges:true},open,fail);
 });
@@ -74,4 +76,9 @@ async function logout(){
  await waitForPendingWrites(db);await signOut(auth);
  localStorage.removeItem('heuresAmbu');location.reload();
 }
-q('#out').onclick=logout;q('#out2').onclick=logout;
+q('#out').onclick=logout;
+// Annuler ne doit jamais effacer les heures de l'appareil
+q('#out2').onclick=()=>signOut(auth);
+q('#guest').onclick=()=>{localStorage.setItem('ambuInvite','1');show(null);guestUI()};
+q('#signup').onclick=()=>{show('login');q('#guest').hidden=true;q('#back').hidden=false};
+q('#back').onclick=()=>show(null);
