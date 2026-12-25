@@ -9,6 +9,7 @@ const q=s=>document.querySelector(s),gate=q('#gate');
 const show=id=>{gate.hidden=!id;for(const p of gate.querySelectorAll('[data-p]'))p.hidden=p.dataset.p!=id;q('#msg').textContent=''};
 const fail=e=>q('#msg').textContent=({'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Adresse e-mail invalide.','auth/missing-password':'Saisis ton mot de passe.','auth/network-request-failed':'Pas de connexion internet.','auth/popup-closed-by-user':'Connexion annulée.'})[e.code]||e.message;
 let uid,stop,last=null;
+let replace=false,isNew=false;
 const isGuest=()=>!!localStorage.getItem('ambuInvite');
 
 // N'envoie que les champs modifiés, pour ne pas écraser ce qui vient d'un autre appareil
@@ -29,15 +30,17 @@ q('#days').addEventListener('focusout',()=>setTimeout(()=>{if(waiting&&!q('#days
 
 function open(snap){
  const c=snap.data();
- if(!c?.username){if(!snap.metadata.fromCache)show('name');return}
+ if(!c?.username){if(!snap.metadata.fromCache){isNew=true;show('name')}return}
  q('#hello').textContent='Bonjour '+c.username;
  const first=!last,cloud={days:c.days||{},s:c.s||{}};
  if(!first&&snap.metadata.hasPendingWrites)return;
  let local=null;
  // Première connexion sur cet appareil : on envoie les jours absents du compte
  if(first&&(isGuest()||!localStorage.getItem('ambuMigre'))){
-  local=structuredClone(data);
-  localStorage.setItem('heuresAmbu_avant_compte',JSON.stringify(local));
+  localStorage.setItem('heuresAmbu_avant_compte',JSON.stringify(data));
+  // Compte déjà existant rejoint depuis le mode invité : ses données remplacent celles de l'appareil
+  if(!replace||isNew)local=structuredClone(data);
+  else localStorage.setItem('ambuMigre','1');
  }
  last=structuredClone(cloud);
  data={days:structuredClone(cloud.days),s:{...DEF,...cloud.s}};
@@ -51,7 +54,7 @@ function open(snap){
  if(q('#days').contains(document.activeElement))waiting=true;else render();
 }
 onAuthStateChanged(auth,u=>{
- stop?.();last=null;uid=u?.uid;
+ stop?.();last=null;uid=u?.uid;isNew=false;
  if(!u){if(isGuest()){show(null);guestUI()}else show('login');return}
  show('wait');
  stop=onSnapshot(doc(db,'users',uid),{includeMetadataChanges:true},open,fail);
@@ -80,5 +83,8 @@ q('#out').onclick=logout;
 // Annuler ne doit jamais effacer les heures de l'appareil
 q('#out2').onclick=()=>signOut(auth);
 q('#guest').onclick=()=>{localStorage.setItem('ambuInvite','1');show(null);guestUI()};
-q('#signup').onclick=()=>{show('login');q('#guest').hidden=true;q('#back').hidden=false};
+// Depuis le mode invité : on n'affiche que les boutons utiles
+const fromGuest=login=>{replace=login;show('login');q('#guest').hidden=true;q('#back').hidden=false;q('#up').hidden=login;q('#in').hidden=q('#forgot').hidden=!login};
+q('#signup').onclick=()=>fromGuest(false);
+q('#signin').onclick=()=>{if(confirm('Les données actuelles de cet appareil seront écrasées par celles du compte. Continuer ?'))fromGuest(true)};
 q('#back').onclick=()=>show(null);
