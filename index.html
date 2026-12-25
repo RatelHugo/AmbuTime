@@ -36,6 +36,13 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-b
 nav button{flex:1;background:none;border:0;border-radius:24px;color:var(--mute);padding:13px 4px;font-size:14px}nav button.sel{background:var(--blue);color:#fff;font-weight:700}
 [hidden]{display:none!important}p{color:var(--mute);font-size:13px}
 #gate{position:fixed;inset:0;z-index:9;overflow:auto;background:var(--bg);padding:calc(40px + env(safe-area-inset-top)) 20px 30px}#gate .box{max-width:420px;margin:auto}#gate h2{text-align:center}#gate input,#gate button{display:block;width:100%;margin-top:10px}#gate .main{background:var(--blue);border:0;font-weight:700}#msg{text-align:center;color:#ffc75a;font-size:15px}
+/* iPhone : rien ne doit dépasser en largeur */
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip}
+main,section,.table,.box,.hero{width:100%;min-width:0}
+#month{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;height:48px;text-align:center}
+#month::-webkit-date-and-time-value{text-align:center;margin:0}
+.row{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 50px 40px 44px}
+input[type=file]{max-width:100%}
 </style></head><body>
 <div id="gate"><div class="box"><h2>AmbuTime</h2>
 <p data-p="wait">Chargement… Une connexion internet est nécessaire la première fois.</p>
