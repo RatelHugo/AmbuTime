@@ -35,8 +35,15 @@ button{cursor:pointer}button:disabled{opacity:.35}:focus-visible{outline:2px sol
 nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:540px;margin:auto;display:flex;gap:4px;padding:6px;border-radius:30px;background:#10245aee;border:1px solid var(--line)}
 nav button{flex:1;background:none;border:0;border-radius:24px;color:var(--mute);padding:13px 4px;font-size:14px}nav button.sel{background:var(--blue);color:#fff;font-weight:700}
 [hidden]{display:none!important}p{color:var(--mute);font-size:13px}
+#gate{position:fixed;inset:0;z-index:9;overflow:auto;background:var(--bg);padding:calc(40px + env(safe-area-inset-top)) 20px 30px}#gate .box{max-width:420px;margin:auto}#gate h2{text-align:center}#gate input,#gate button{display:block;width:100%;margin-top:10px}#gate .main{background:var(--blue);border:0;font-weight:700}#msg{text-align:center;color:#ffc75a;font-size:15px}
 </style></head><body>
-<header><h1>AmbuTime</h1><div></div></header>
+<div id="gate"><div class="box"><h2>AmbuTime</h2>
+<p data-p="wait">Chargement… Une connexion internet est nécessaire la première fois.</p>
+<div data-p="login" hidden><input id="mail" type="email" autocomplete="email" placeholder="E-mail" aria-label="E-mail"><input id="pw" type="password" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe">
+<button class="main" id="in">Se connecter</button><button id="up">Créer un compte</button><button id="google">Continuer avec Google</button><button id="forgot">Mot de passe oublié ?</button></div>
+<div data-p="name" hidden><p>Choisis ton nom d’utilisateur.</p><input id="user" autocapitalize="words" maxlength="20" placeholder="Hugo" aria-label="Nom d’utilisateur"><button class="main" id="ok">Valider</button><button id="out2">Annuler</button></div>
+<p id="msg" role="status"></p></div></div>
+<header><h1>AmbuTime</h1><p id="hello" style="margin:-8px 0 10px;font-size:17px;color:var(--ink)"></p><div></div></header>
 <main>
 <section id="semaine">
 <div class="nav"><button id="prev"></button><div class="wk"><b id="wn"></b><small id="wd"></small><select id="weeks" aria-label="Choisir la semaine"></select></div><button id="next"></button></div>
@@ -55,6 +62,7 @@ nav button{flex:1;background:none;border:0;border-radius:24px;color:var(--mute);
 <label>Prime repas entreprise / intérieur (€)<input data-s="int" type="number" step="0.01" inputmode="decimal"></label>
 <label>Prime repas extérieur (€)<input data-s="ext" type="number" step="0.01" inputmode="decimal"></label>
 <p>Sauvegarde : exporte tes données de temps en temps.</p>
+<button id="out">Se déconnecter</button>
 <button id="exp">Exporter mes données</button>
 <label>Restaurer une sauvegarde<input type="file" id="imp" accept=".json,application/json"></label>
 </div></section>
@@ -67,7 +75,7 @@ try{data=JSON.parse(localStorage.getItem(KEY))||data}catch(e){}
 // Valeurs par défaut (modifiables dans Réglages). Repas : avenant n° 82, au 1er mars 2026
 const DEF={taux:'12.51',sup:'15.64',int:'9.69',ext:'15.70'};
 for(const c in DEF)if(!data.s[c])data.s[c]=DEF[c];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Impossible d’enregistrer sur ce téléphone.')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Impossible d’enregistrer sur ce téléphone.')}window.cloudSave?.()};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
 const monday=d=>add(d,-((d.getDay()+6)%7));
@@ -171,4 +179,4 @@ async function sendExcel(){
 $('#xls').onclick=sendExcel;
 week();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+</script><script type="module" src="auth.js"></script></body></html>
